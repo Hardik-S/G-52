@@ -272,6 +272,31 @@ button[type="button"]:focus {
   flex-wrap: wrap;
 }
 
+.io-controls {
+  margin-top: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+#importPlanFile {
+  display: none;
+}
+
+.io-status {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.io-status.success {
+  color: #67f9a1;
+}
+
+.io-status.error {
+  color: #fda4af;
+}
+
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.88rem;

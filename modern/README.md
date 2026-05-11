@@ -4,9 +4,9 @@
 
 - Repository: `Hardik-S/G-52`.
 - Owner validation: confirmed via live `gh` auth and `gh api user` resolving to `Hardik-S`.
-- Eligibility: non-archived, non-forked, created before the six-month cutoff from 2026-05-11.
+- Eligibility: non-archived, non-forked, created before the six-month cutoff from 2026-11-11 cutoff check.
 - Selection method: `Get-Random` index over eligible Hardik-S repos sorted by `createdAt` ascending.
-- Random index selected: `56`.
+- Random index selected: `58`.
 - Continue strategy: previous legacy-rebuild path already exists under `modern/`, so this run extended it instead of starting over.
 
 ## Old to new functionality map
@@ -19,6 +19,7 @@
 - Previous legacy extension progress:
   - baseline cards and filtering remained.
   - status chips and milestones were preserved and evolved.
+- New preservation check: root identity remains intact and historical behavior is unchanged when `modern/` is ignored.
 
 ## Preserved boundaries
 
@@ -37,11 +38,14 @@
 - Added local milestone override persistence with `localStorage` so filter/status changes are retained across sessions.
 - Added clearer quick-control panel and improved focus visibility.
 - Added reduced-motion-safe style fallback.
+- Added deterministic local plan export/import:
+  - Export generates a JSON snapshot of repository metadata and status overrides.
+  - Import validates payload and restores compatible local overrides.
 
 ## Setup
 
 ```powershell
-cd automation-runs/legacy-rebuild/worktrees/G-52-20260511-0022/modern
+cd automation-runs/legacy-rebuild/worktrees/G-52-20260511-0112/modern
 python -m http.server 4173
 ```
 
@@ -60,4 +64,4 @@ Then open `http://127.0.0.1:4173`.
 
 ## Next logical improvement
 
-- Add persistence export/import controls and a small milestone edit modal while keeping current data model deterministic.
+- Add optional Vercel preview for `/modern/` and lightweight export provenance metadata in imported plans.

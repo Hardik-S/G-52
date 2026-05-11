@@ -1,4 +1,5 @@
 const STORAGE_KEY = "legacy-rebuild-g52-overrides-v2";
+const PLAN_EXPORT_TYPE = "legacy-rebuild-g52-plan-v1";
 const DEFAULT_MILESTONES = [
   {
     id: 1,
@@ -56,6 +57,7 @@ const DEFAULT_MILESTONES = [
   }
 ];
 
+const STATUS_OPTIONS = ["done", "in-progress", "planned", "blocked"];
 const statusOrder = {
   done: 0,
   "in-progress": 1,
@@ -73,6 +75,10 @@ const cardsContainer = document.getElementById("cards");
 const statsContainer = document.getElementById("stats");
 const resultSummary = document.getElementById("resultSummary");
 const overrideSummary = document.getElementById("overrideSummary");
+const exportPlanButton = document.getElementById("exportPlan");
+const importPlanButton = document.getElementById("importPlan");
+const importPlanFile = document.getElementById("importPlanFile");
+const ioStatus = document.getElementById("ioStatus");
 
 const state = {
   query: "",
@@ -80,6 +86,16 @@ const state = {
   sortMode: "priority-desc",
   overrides: loadOverrides()
 };
+
+function setIOStatus(message = "", type = "neutral") {
+  ioStatus.textContent = message;
+  ioStatus.classList.remove("success", "error");
+  if (type === "success") {
+    ioStatus.classList.add("success");
+  } else if (type === "error") {
+    ioStatus.classList.add("error");
+  }
+}
 
 function loadOverrides() {
   try {
@@ -94,6 +110,113 @@ function loadOverrides() {
 
 function saveOverrides() {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.overrides));
+}
+
+function getCanonicalStatus(raw) {
+  return typeof raw === "string" && STATUS_OPTIONS.includes(raw) ? raw : null;
+}
+
+function buildPlanPayload() {
+  return {
+    type: PLAN_EXPORT_TYPE,
+    repository: "Hardik-S/G-52",
+    generatedAt: new Date().toISOString(),
+    defaultBranch: "main",
+    milestoneCount: DEFAULT_MILESTONES.length,
+    overrides: state.overrides
+  };
+}
+
+function saveExportFile() {
+  const payload = buildPlanPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: "application/json"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  link.href = url;
+  link.download = `g52-modern-plan-${stamp}.json`;
+  link.style.position = "fixed";
+  link.style.left = "-9999px";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  setIOStatus("Export complete. JSON downloaded locally.", "success");
+}
+
+function hydrateOverrides(rawOverrides) {
+  const baseById = Object.fromEntries(DEFAULT_MILESTONES.map((item) => [item.id, item.status]));
+  const nextOverrides = {};
+  Object.entries(rawOverrides || {}).forEach(([rawId, rawStatus]) => {
+    const id = Number(rawId);
+    const status = getCanonicalStatus(rawStatus);
+    if (!Number.isInteger(id) || !baseById[id] || !status) return;
+    if (status !== baseById[id]) {
+      nextOverrides[id] = status;
+    }
+  });
+  state.overrides = nextOverrides;
+}
+
+function mergeOverridesFromPayload(payload) {
+  if (!payload || typeof payload !== "object") {
+    throw new Error("Invalid import file format.");
+  }
+
+  if (payload.overrides && typeof payload.overrides === "object") {
+    hydrateOverrides(payload.overrides);
+    return;
+  }
+
+  if (Array.isArray(payload.milestones)) {
+    const mapped = Object.fromEntries(
+      payload.milestones
+        .filter((entry) => entry && Number.isInteger(Number(entry.id)))
+        .map((entry) => [String(entry.id), entry.status])
+    );
+    hydrateOverrides(mapped);
+    return;
+  }
+
+  throw new Error("Import file has no supported override payload.");
+}
+
+function readImportFile(file) {
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    try {
+      const payload = JSON.parse(reader.result);
+      mergeOverridesFromPayload(payload);
+      saveOverrides();
+      refresh();
+      setIOStatus("Import complete. Local milestone changes updated.", "success");
+    } catch (error) {
+      setIOStatus(`Import failed: ${error.message}`, "error");
+    }
+  });
+  reader.addEventListener("error", () => {
+    setIOStatus("Import failed while reading the file.", "error");
+  });
+  reader.readAsText(file);
+}
+
+function handleImportClick() {
+  importPlanFile.click();
+}
+
+function handleImportFile(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const isJson = file.type === "application/json" || file.name.toLowerCase().endsWith(".json");
+  if (!isJson) {
+    setIOStatus("Only JSON files are supported for import.", "error");
+    event.target.value = "";
+    return;
+  }
+  readImportFile(file);
+  event.target.value = "";
 }
 
 function getMilestones() {
@@ -131,8 +254,7 @@ function labelForStatus(status) {
 }
 
 function statusButtonMarkup(id, currentStatus) {
-  const options = ["done", "in-progress", "planned", "blocked"];
-  return options
+  return STATUS_OPTIONS
     .map((value) => {
       const active = value === currentStatus;
       return `<button type="button" class="chip-button ${
@@ -198,21 +320,25 @@ function sortItems(items, mode) {
 }
 
 function setStatus(idRaw, nextStatus) {
+  const status = getCanonicalStatus(nextStatus);
+  if (!status) return;
   const id = Number(idRaw);
   const exists = DEFAULT_MILESTONES.find((item) => item.id === id);
   if (!exists) return;
-  if (nextStatus !== exists.status) {
-    state.overrides[id] = nextStatus;
+  if (status !== exists.status) {
+    state.overrides[id] = status;
   } else {
     delete state.overrides[id];
   }
   saveOverrides();
+  setIOStatus(`Milestone ${id} status updated to ${status}.`, "success");
   refresh();
 }
 
 function clearOverrides() {
   state.overrides = {};
   window.localStorage.removeItem(STORAGE_KEY);
+  setIOStatus("Local milestone overrides cleared.", "success");
   refresh();
 }
 
@@ -302,6 +428,9 @@ statusInputs.forEach((input) => input.addEventListener("change", refresh));
 clearFiltersButton.addEventListener("click", resetFilters);
 clearOverridesButton.addEventListener("click", clearOverrides);
 resetAllButton.addEventListener("click", resetFilters);
+exportPlanButton.addEventListener("click", saveExportFile);
+importPlanButton.addEventListener("click", handleImportClick);
+importPlanFile.addEventListener("change", handleImportFile);
 document.addEventListener("keydown", handleShortcut);
 
 resetFilters();
