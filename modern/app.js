@@ -1,5 +1,7 @@
 const STORAGE_KEY = "legacy-rebuild-g52-overrides-v2";
+const ACTIVITY_KEY = "legacy-rebuild-g52-activity-v1";
 const PLAN_EXPORT_TYPE = "legacy-rebuild-g52-plan-v1";
+const MAX_ACTIVITY_ENTRIES = 12;
 const DEFAULT_MILESTONES = [
   {
     id: 1,
@@ -71,6 +73,7 @@ const statusInputs = [...document.querySelectorAll('input[name="status"]')];
 const clearFiltersButton = document.getElementById("clearFilters");
 const clearOverridesButton = document.getElementById("clearOverrides");
 const resetAllButton = document.getElementById("resetAll");
+const clearActivityButton = document.getElementById("clearActivity");
 const cardsContainer = document.getElementById("cards");
 const statsContainer = document.getElementById("stats");
 const resultSummary = document.getElementById("resultSummary");
@@ -79,12 +82,16 @@ const exportPlanButton = document.getElementById("exportPlan");
 const importPlanButton = document.getElementById("importPlan");
 const importPlanFile = document.getElementById("importPlanFile");
 const ioStatus = document.getElementById("ioStatus");
+const progressFill = document.getElementById("progressFill");
+const progressLine = document.getElementById("progressLine");
+const activityList = document.getElementById("activityList");
 
 const state = {
   query: "",
   statusFilter: "all",
   sortMode: "priority-desc",
-  overrides: loadOverrides()
+  overrides: loadOverrides(),
+  activityLog: loadActivityLog()
 };
 
 function setIOStatus(message = "", type = "neutral") {
@@ -112,6 +119,20 @@ function saveOverrides() {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.overrides));
 }
 
+function loadActivityLog() {
+  try {
+    const raw = window.localStorage.getItem(ACTIVITY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveActivityLog() {
+  window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(state.activityLog));
+}
+
 function getCanonicalStatus(raw) {
   return typeof raw === "string" && STATUS_OPTIONS.includes(raw) ? raw : null;
 }
@@ -123,7 +144,8 @@ function buildPlanPayload() {
     generatedAt: new Date().toISOString(),
     defaultBranch: "main",
     milestoneCount: DEFAULT_MILESTONES.length,
-    overrides: state.overrides
+    overrides: state.overrides,
+    activity: state.activityLog
   };
 }
 
@@ -180,7 +202,27 @@ function mergeOverridesFromPayload(payload) {
     return;
   }
 
+  if (Array.isArray(payload.activity)) {
+    state.activityLog = sanitizeActivity(payload.activity);
+    return;
+  }
+
   throw new Error("Import file has no supported override payload.");
+}
+
+function sanitizeActivity(entries) {
+  return entries
+    .filter((entry) => entry && Number.isInteger(entry.milestoneId) && getCanonicalStatus(entry.from) && getCanonicalStatus(entry.to))
+    .map((entry) => ({
+      milestoneId: entry.milestoneId,
+      from: entry.from,
+      to: entry.to,
+      changedAt: Number.isInteger(entry.changedAt)
+        ? entry.changedAt
+        : new Date(entry.changedAt || Date.now()).getTime()
+    }))
+    .sort((a, b) => b.changedAt - a.changedAt)
+    .slice(0, MAX_ACTIVITY_ENTRIES);
 }
 
 function readImportFile(file) {
@@ -266,6 +308,45 @@ function statusButtonMarkup(id, currentStatus) {
     .join("");
 }
 
+function renderProgressSummary(items) {
+  const completed = items.filter((item) => item.status === "done").length;
+  const total = items.length;
+  const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+  progressFill.style.setProperty("--pct", `${pct}%`);
+  progressFill.style.width = `${pct}%`;
+  progressLine.textContent = `Completion: ${completed}/${total} (${pct}%) milestones marked done.`;
+}
+
+function formatTime(value) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      dateStyle: "short",
+      timeStyle: "short"
+    }).format(new Date(value));
+  } catch {
+    return "unknown time";
+  }
+}
+
+function renderActivityLog() {
+  if (!state.activityLog.length) {
+    activityList.innerHTML = "<p class=\"activity-empty\">No local status updates yet in this session.</p>";
+    return;
+  }
+
+  activityList.innerHTML = "";
+  const recent = state.activityLog.slice(0, 8);
+  for (const entry of recent) {
+    const card = document.createElement("article");
+    card.className = "activity-item";
+    card.innerHTML = `
+      <span class="time">${formatTime(entry.changedAt)}</span>
+      <span class="text">Milestone ${entry.milestoneId} moved from <strong>${entry.from}</strong> to <strong>${entry.to}</strong>.</span>
+    `;
+    activityList.appendChild(card);
+  }
+}
+
 function render(data) {
   const filtered = data.filter((item) => {
     const statusMatch = state.statusFilter === "all" || item.status === state.statusFilter;
@@ -274,6 +355,7 @@ function render(data) {
 
   const sorted = sortItems(filtered, state.sortMode);
   const overrideCount = Object.keys(state.overrides).length;
+  const items = getMilestones();
 
   resultSummary.textContent = `${sorted.length} milestone${sorted.length === 1 ? "" : "s"} visible`;
   statsContainer.innerHTML = buildChips(data, overrideCount);
@@ -300,6 +382,9 @@ function render(data) {
     `;
     cardsContainer.appendChild(card);
   }
+
+  renderProgressSummary(items);
+  renderActivityLog();
 }
 
 function sortItems(items, mode) {
@@ -325,11 +410,25 @@ function setStatus(idRaw, nextStatus) {
   const id = Number(idRaw);
   const exists = DEFAULT_MILESTONES.find((item) => item.id === id);
   if (!exists) return;
+  const previous = state.overrides[id] || exists.status;
+
   if (status !== exists.status) {
     state.overrides[id] = status;
   } else {
     delete state.overrides[id];
   }
+
+  if (previous !== status) {
+    state.activityLog.unshift({
+      milestoneId: id,
+      from: previous,
+      to: status,
+      changedAt: Date.now()
+    });
+    state.activityLog = sanitizeActivity(state.activityLog);
+    saveActivityLog();
+  }
+
   saveOverrides();
   setIOStatus(`Milestone ${id} status updated to ${status}.`, "success");
   refresh();
@@ -339,6 +438,13 @@ function clearOverrides() {
   state.overrides = {};
   window.localStorage.removeItem(STORAGE_KEY);
   setIOStatus("Local milestone overrides cleared.", "success");
+  refresh();
+}
+
+function clearActivity() {
+  state.activityLog = [];
+  window.localStorage.removeItem(ACTIVITY_KEY);
+  setIOStatus("Activity log cleared.", "success");
   refresh();
 }
 
@@ -397,6 +503,12 @@ function handleShortcut(event) {
     return;
   }
 
+  if (event.key.toLowerCase() === "a") {
+    event.preventDefault();
+    clearActivity();
+    return;
+  }
+
   if (["1", "2", "3", "4", "5"].includes(event.key)) {
     event.preventDefault();
     const quick = {
@@ -428,6 +540,7 @@ statusInputs.forEach((input) => input.addEventListener("change", refresh));
 clearFiltersButton.addEventListener("click", resetFilters);
 clearOverridesButton.addEventListener("click", clearOverrides);
 resetAllButton.addEventListener("click", resetFilters);
+clearActivityButton.addEventListener("click", clearActivity);
 exportPlanButton.addEventListener("click", saveExportFile);
 importPlanButton.addEventListener("click", handleImportClick);
 importPlanFile.addEventListener("change", handleImportFile);

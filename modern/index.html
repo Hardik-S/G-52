@@ -86,16 +86,30 @@
           <div id="cards" class="cards" aria-live="polite"></div>
         </section>
 
+        <section class="panel" aria-labelledby="progress-title">
+          <h2 id="progress-title">Progress and timeline</h2>
+          <div class="progress-wrap">
+            <div class="progress-track" role="img" aria-label="Completion percentage">
+              <span id="progressFill" class="progress-fill"></span>
+            </div>
+            <p id="progressLine" class="muted" aria-live="polite"></p>
+          </div>
+          <h3 id="activity-title">Recent local status activity</h3>
+          <div id="activityList" class="activity-list" aria-live="polite"></div>
+        </section>
+
         <section class="panel" aria-labelledby="actions-title">
           <h2 id="actions-title">Quick controls</h2>
           <p>
             Keyboard shortcuts: <code>/</code> focus search, <code>1</code> all, <code>2</code> done,
             <code>3</code> in progress, <code>4</code> planned, <code>5</code> blocked,
-            <code>r</code> reset filters, <code>c</code> clear local changes.
+            <code>r</code> reset filters, <code>c</code> clear local changes,
+            <code>a</code> clear activity log.
           </p>
           <div class="panel-actions">
             <button id="clearOverrides" type="button">Clear local milestone changes</button>
             <button id="resetAll" type="button">Reset search and sorting</button>
+            <button id="clearActivity" type="button">Clear activity log</button>
             <span id="overrideSummary" class="chip" aria-live="polite">Overrides: none</span>
           </div>
           <div class="io-controls">

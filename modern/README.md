@@ -6,8 +6,8 @@
 - Owner validation: confirmed via live `gh` auth and `gh api user` resolving to `Hardik-S`.
 - Eligibility: non-archived, non-forked, created before the six-month cutoff from 2026-11-11 cutoff check.
 - Selection method: `Get-Random` index over eligible Hardik-S repos sorted by `createdAt` ascending.
-- Random index selected: `58`.
-- Continue strategy: previous legacy-rebuild path already exists under `modern/`, so this run extended it instead of starting over.
+- Random index selected: `56`.
+- Continue strategy: previous legacy-rebuild path already exists under `modern/`, so this run extends the same path.
 
 ## Old to new functionality map
 
@@ -34,6 +34,10 @@
   - `/` focuses search.
   - `1` all, `2` done, `3` in progress, `4` planned, `5` blocked.
   - `r` reset filters, `c` clear local milestone overrides.
+- Added progress and activity telemetry panel:
+  - `Progress` visual indicator reflects `%` milestones marked done.
+  - `Recent local status activity` panel stores and renders the last updates with timestamps.
+  - Added persistent activity log store with a clear action.
 - Added status-action buttons per milestone card.
 - Added local milestone override persistence with `localStorage` so filter/status changes are retained across sessions.
 - Added clearer quick-control panel and improved focus visibility.
@@ -65,3 +69,4 @@ Then open `http://127.0.0.1:4173`.
 ## Next logical improvement
 
 - Add optional Vercel preview for `/modern/` and lightweight export provenance metadata in imported plans.
+- Add optional activity export/import schema version bump and history-aware conflict resolution once a second contributor starts changing milestones.
