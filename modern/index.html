@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>G-52 Legacy Rebuild</title>
+    <meta
+      name="description"
+      content="Modernized surface for the G-52 repository with preserved legacy info and practical UX upgrades."
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <p class="eyebrow">Legacy Repo Rebuilder</p>
+        <h1>G-52 Modern Surface</h1>
+        <p class="subhead">
+          Preserved legacy identity, reorganized as a practical project planning dashboard
+          with status tracking, milestone summaries, and quick launch actions.
+        </p>
+      </header>
+
+      <main>
+        <section class="panel" aria-labelledby="snapshot-title">
+          <h2 id="snapshot-title">Legacy snapshot</h2>
+          <p>
+            Original root README identity is preserved here: <strong>G-52</strong> with
+            repository metadata surfaced in a structured format for quick orientation.
+          </p>
+          <dl class="facts">
+            <div>
+              <dt>Repository</dt>
+              <dd><a href="https://github.com/Hardik-S/G-52" target="_blank" rel="noreferrer">Hardik-S/G-52</a></dd>
+            </div>
+            <div>
+              <dt>Legacy note</dt>
+              <dd>The old repository content is intentionally preserved in place as <code>README.md</code> and <code>LICENSE</code>.</dd>
+            </div>
+            <div>
+              <dt>Visibility</dt>
+              <dd>Public</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Project dashboard</h2>
+            <p id="resultSummary" role="status" aria-live="polite"></p>
+          </div>
+          <div class="controls">
+            <label class="control">
+              <span>Search milestones</span>
+              <input id="searchInput" type="search" placeholder="Try: launch, docs, deploy, cleanup" />
+            </label>
+            <label class="control">
+              <span>Sort by</span>
+              <select id="sortSelect">
+                <option value="priority-desc">Priority high → low</option>
+                <option value="priority-asc">Priority low → high</option>
+                <option value="status">Status</option>
+                <option value="owner">Owner</option>
+              </select>
+            </label>
+            <fieldset class="status-filters" aria-label="Filter by status">
+              <legend>Filter status</legend>
+              <label><input type="radio" name="status" value="all" checked />All</label>
+              <label><input type="radio" name="status" value="done" />Done</label>
+              <label><input type="radio" name="status" value="in-progress" />In progress</label>
+              <label><input type="radio" name="status" value="planned" />Planned</label>
+              <label><input type="radio" name="status" value="blocked" />Blocked</label>
+            </fieldset>
+          </div>
+
+          <div id="stats" class="stats" aria-live="polite"></div>
+          <div id="cards" class="cards" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
