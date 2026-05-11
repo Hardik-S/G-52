@@ -2,53 +2,62 @@
 
 ## Repository selection and rationale
 
-- Repository: `Hardik-S/G-52`
-- Owner validation: confirmed via live `gh` queries and `gh api user` resolves to `Hardik-S`.
-- Eligibility: non-archived, non-fork, created before 2025-11-11T02:40:00Z (older than six months from selection time).
-- Selection method: live `Get-Random` index over eligible repos sorted by `createdAt` ascending.
-- Random index selected: `58`.
-- Legacy intent: preserve minimal existing root identity while creating a usable, modern interface.
+- Repository: `Hardik-S/G-52`.
+- Owner validation: confirmed via live `gh` auth and `gh api user` resolving to `Hardik-S`.
+- Eligibility: non-archived, non-forked, created before the six-month cutoff from 2026-05-11.
+- Selection method: `Get-Random` index over eligible Hardik-S repos sorted by `createdAt` ascending.
+- Random index selected: `56`.
+- Continue strategy: previous legacy-rebuild path already exists under `modern/`, so this run extended it instead of starting over.
 
-## Old-to-new functionality map
+## Old to new functionality map
 
-- Legacy behavior: minimal repository identity file at root (`README.md`) and license file.
-  - New behavior: legacy snapshot panel links and displays original repository identity and keeps root files unchanged.
-- Legacy behavior: no interactive UI.
-  - New behavior: dashboard view for milestones, search, sorting, filtering, and status chips.
-- Legacy behavior: no explicit project planning surface.
-  - New behavior: a lightweight planning model with progress states and actionable extensions.
+- Legacy behavior: only root identity files (`README.md`, `LICENSE`) with no interactive UI.
+- New behavior:
+  - preserves root files untouched.
+  - keeps `modern/` as a separate planning/visibility surface.
+  - retains and expands milestone cards, counts, filters, and search from the previous pass.
+- Previous legacy extension progress:
+  - baseline cards and filtering remained.
+  - status chips and milestones were preserved and evolved.
 
-## Preserved boundaries and decisions
+## Preserved boundaries
 
-- Root files in scope remain preserved and were not replaced.
-- No third-party API calls or credentials were introduced.
-- `modern/` was selected as the dedicated path because it is familiar from prior runs and cleanly separated from historical content.
-- Rejected approach: replacing root project files to avoid violating the "preserve existing code" rule.
-- Extension choice: added planning controls (search/sort/filter, chips, action notes) to make the repo immediately usable for contributors despite its minimal legacy state.
+- No replacement of historical root files.
+- No external APIs.
+- No credential or secrets handling.
+- No changes outside `modern/` for this run.
+
+## This pass extension decisions
+
+- Added lightweight keyboard interaction so power users can navigate quickly:
+  - `/` focuses search.
+  - `1` all, `2` done, `3` in progress, `4` planned, `5` blocked.
+  - `r` reset filters, `c` clear local milestone overrides.
+- Added status-action buttons per milestone card.
+- Added local milestone override persistence with `localStorage` so filter/status changes are retained across sessions.
+- Added clearer quick-control panel and improved focus visibility.
+- Added reduced-motion-safe style fallback.
 
 ## Setup
 
 ```powershell
-# inside worktree
-cd automation-runs/legacy-rebuild/worktrees/G-52-20260510-2250/modern
+cd automation-runs/legacy-rebuild/worktrees/G-52-20260511-0022/modern
 python -m http.server 4173
 ```
 
-Open `index.html` in a browser at `http://localhost:4173`.
+Then open `http://127.0.0.1:4173`.
 
 ## Verification
 
-- Checked JavaScript syntax:
-  - `node --check automation-runs/legacy-rebuild/worktrees/G-52-20260510-2250/modern/app.js`
-- Checked patch consistency:
-  - `git diff --check`
-- Confirmed dashboard states are rendered from deterministic data in `app.js` with no external network dependency.
+- `node --check modern/app.js`
+- `git diff --check`
+- Local smoke check by requesting `index.html` over Python HTTP server and validating rendering (status code 200 and dashboard shell visible).
 
 ## Deploy notes
 
-- No Vercel deploy was executed in this run.
-- Next safe action: optional Vercel static deploy from `/modern`, with smoke check of `/` returning dashboard shell.
+- No Vercel deploy performed in this pass.
+- Path remains Vercel-ready static deployment candidate (`modern/index.html`, `modern/app.js`, `modern/styles.css`).
 
 ## Next logical improvement
 
-- Add an accessibility polish pass (focus ring tuning, reduced-motion mode, card keyboard shortcuts) in the next run, then deploy a preview on Vercel.
+- Add persistence export/import controls and a small milestone edit modal while keeping current data model deterministic.

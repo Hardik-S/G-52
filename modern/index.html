@@ -12,17 +12,18 @@
     <script src="app.js" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to dashboard</a>
     <div class="page">
       <header class="hero">
         <p class="eyebrow">Legacy Repo Rebuilder</p>
         <h1>G-52 Modern Surface</h1>
         <p class="subhead">
-          Preserved legacy identity, reorganized as a practical project planning dashboard
+          Preserved legacy identity, reorganized as a practical planning dashboard
           with status tracking, milestone summaries, and quick launch actions.
         </p>
       </header>
 
-      <main>
+      <main id="main-content">
         <section class="panel" aria-labelledby="snapshot-title">
           <h2 id="snapshot-title">Legacy snapshot</h2>
           <p>
@@ -32,11 +33,16 @@
           <dl class="facts">
             <div>
               <dt>Repository</dt>
-              <dd><a href="https://github.com/Hardik-S/G-52" target="_blank" rel="noreferrer">Hardik-S/G-52</a></dd>
+              <dd>
+                <a href="https://github.com/Hardik-S/G-52" target="_blank" rel="noreferrer">Hardik-S/G-52</a>
+              </dd>
             </div>
             <div>
               <dt>Legacy note</dt>
-              <dd>The old repository content is intentionally preserved in place as <code>README.md</code> and <code>LICENSE</code>.</dd>
+              <dd>
+                The old repository content is intentionally preserved in place as <code>README.md</code>
+                and <code>LICENSE</code>.
+              </dd>
             </div>
             <div>
               <dt>Visibility</dt>
@@ -45,37 +51,53 @@
           </dl>
         </section>
 
-        <section class="panel">
+        <section class="panel" aria-labelledby="dashboard-title">
           <div class="panel-head">
-            <h2>Project dashboard</h2>
+            <h2 id="dashboard-title">Project dashboard</h2>
             <p id="resultSummary" role="status" aria-live="polite"></p>
           </div>
           <div class="controls">
             <label class="control">
               <span>Search milestones</span>
-              <input id="searchInput" type="search" placeholder="Try: launch, docs, deploy, cleanup" />
+              <input id="searchInput" type="search" placeholder="Try: launch, docs, deploy, accessibility" />
             </label>
             <label class="control">
               <span>Sort by</span>
               <select id="sortSelect">
-                <option value="priority-desc">Priority high → low</option>
-                <option value="priority-asc">Priority low → high</option>
+                <option value="priority-desc">Priority high -> low</option>
+                <option value="priority-asc">Priority low -> high</option>
                 <option value="status">Status</option>
                 <option value="owner">Owner</option>
               </select>
             </label>
-            <fieldset class="status-filters" aria-label="Filter by status">
-              <legend>Filter status</legend>
-              <label><input type="radio" name="status" value="all" checked />All</label>
-              <label><input type="radio" name="status" value="done" />Done</label>
-              <label><input type="radio" name="status" value="in-progress" />In progress</label>
-              <label><input type="radio" name="status" value="planned" />Planned</label>
-              <label><input type="radio" name="status" value="blocked" />Blocked</label>
-            </fieldset>
+            <button id="clearFilters" type="button">Clear filters</button>
           </div>
+
+          <fieldset class="status-filters" aria-label="Filter by status">
+            <legend>Filter status</legend>
+            <label><input type="radio" name="status" value="all" checked />All</label>
+            <label><input type="radio" name="status" value="done" />Done</label>
+            <label><input type="radio" name="status" value="in-progress" />In progress</label>
+            <label><input type="radio" name="status" value="planned" />Planned</label>
+            <label><input type="radio" name="status" value="blocked" />Blocked</label>
+          </fieldset>
 
           <div id="stats" class="stats" aria-live="polite"></div>
           <div id="cards" class="cards" aria-live="polite"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="actions-title">
+          <h2 id="actions-title">Quick controls</h2>
+          <p>
+            Keyboard shortcuts: <code>/</code> focus search, <code>1</code> all, <code>2</code> done,
+            <code>3</code> in progress, <code>4</code> planned, <code>5</code> blocked,
+            <code>r</code> reset filters, <code>c</code> clear local changes.
+          </p>
+          <div class="panel-actions">
+            <button id="clearOverrides" type="button">Clear local milestone changes</button>
+            <button id="resetAll" type="button">Reset search and sorting</button>
+            <span id="overrideSummary" class="chip" aria-live="polite">Overrides: none</span>
+          </div>
         </section>
       </main>
     </div>
